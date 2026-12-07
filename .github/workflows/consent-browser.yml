@@ -1,14 +1,14 @@
 name: Dendrila consent browser network test
 
 on:
-  push:
-    tags: [v0.0.7]
+  workflow_call:
   pull_request:
     branches: [master]
     paths:
-      - 'assets/consent*.js'
-      - 'includes/class-pixel-trackers-manager-consent.php'
-      - 'tests/consent-browser.cjs'
+      - 'dendrila-privacy.php'
+      - 'assets/**'
+      - 'includes/**'
+      - 'tests/**'
       - '.github/workflows/consent-browser.yml'
   workflow_dispatch:
 
@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install minimal browser driver
         run: |
           command -v google-chrome

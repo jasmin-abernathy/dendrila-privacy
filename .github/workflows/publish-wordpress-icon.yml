@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install SVG renderer
         run: python3 -m pip install --disable-pip-version-check 'CairoSVG==2.8.2'
       - name: Generate exact 128px and 256px icons
@@ -50,7 +50,7 @@ jobs:
           print('Existing Dendrila logo reused without modifications; PNG alpha verified.')
           PY
       - name: Save assets for deployment
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: dendrila-privacy-wordpress-org-icon
           path: .wordpress-org/
@@ -77,7 +77,7 @@ jobs:
         run: |
           if ! command -v svn >/dev/null 2>&1; then sudo apt-get update -qq && sudo apt-get install -y -qq subversion; fi
       - name: Retrieve validated icon assets
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: dendrila-privacy-wordpress-org-icon
           path: public-icon
@@ -94,7 +94,7 @@ jobs:
           svn propset --quiet svn:mime-type image/svg+xml wordpress-assets/icon.svg
           svn propset --quiet svn:mime-type image/png wordpress-assets/icon-128x128.png wordpress-assets/icon-256x256.png
           if [ -n "$(svn status wordpress-assets)" ]; then
-            svn commit wordpress-assets/icon.svg wordpress-assets/icon-128x128.png wordpress-assets/icon-256x256.png -m "Publish existing Dendrila Privacy leaf-and-scales logo" --username "$SVN_USERNAME" --password "$SVN_PASSWORD" --non-interactive
+            printf '%s\n' "$SVN_PASSWORD" | svn commit wordpress-assets/icon.svg wordpress-assets/icon-128x128.png wordpress-assets/icon-256x256.png -m "Publish existing Dendrila Privacy leaf-and-scales logo" --username "$SVN_USERNAME" --password-from-stdin --non-interactive --no-auth-cache
           else
             echo "WordPress.org already has identical icon assets."
           fi

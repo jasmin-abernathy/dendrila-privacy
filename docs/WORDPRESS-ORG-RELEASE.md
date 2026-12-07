@@ -43,12 +43,12 @@ Le workflow `.github/workflows/quality-and-build.yml` exécute automatiquement :
 - lint PHP sur PHP 7.4, 8.3 et 8.4 ;
 - contrôle de syntaxe JavaScript ;
 - Plugin Check officiel WordPress ;
-- génération de l'archive installable avec `wp dist-archive` et `.distignore` ;
+- génération de l'archive installable avec `rsync` et `.distignore` ;
 - test de l'intégrité du ZIP ;
 - contrôle qu'aucun fichier réservé au développement ne fuit dans le ZIP ;
 - calcul SHA-256 de l'archive.
 
-Le ZIP est généré automatiquement à chaque push sur `master` et lors d'un lancement manuel du workflow. Il est disponible dans les **Artifacts** de la dernière exécution GitHub Actions.
+Le ZIP est généré lors d'une publication stable par tag `vX.Y.Z` ou d'un lancement manuel du workflow de qualité. Les push ordinaires sur `master` n'exécutent que les contrôles rapides. Il est disponible dans les **Artifacts** de la dernière exécution GitHub Actions.
 
 Les erreurs Plugin Check ne doivent pas être masquées pour obtenir artificiellement un workflow vert. Les erreurs réellement applicables au code deviennent des critères bloquants de publication.
 
@@ -148,16 +148,16 @@ WordPress.org fournit un dépôt SVN avec notamment :
 
 Attention : le dossier runtime `assets/` du plugin n'est pas le même concept que le `/assets` situé à la racine du dépôt SVN WordPress.org.
 
-Pour publier :
+### Publication automatisée
 
-1. copier le contenu du ZIP propre dans `trunk/` sans dossier intermédiaire supplémentaire ;
-2. vérifier `trunk/readme.txt` ;
-3. committer le trunk prêt ;
-4. créer le tag avec `svn cp trunk tags/VERSION` ;
-5. committer le tag ;
-6. vérifier la fiche et le téléchargement sur WordPress.org.
+1. Intégrer le code prêt sur `master`. Mettre à jour header, constante runtime, `Stable tag`, changelog et relire le descriptif public avant de choisir la version. Le tag stable matérialise la décision de publication.
+2. Vérifier que le secret `SVN_PASSWORD` est configuré dans [les secrets Actions du dépôt](https://github.com/jasmin-abernathy/dendrila-privacy/settings/secrets/actions). Si le mot de passe SVN est régénéré, actualiser tous les dépôts du compte.
+3. En option, lancer manuellement [WordPress.org SVN release](https://github.com/jasmin-abernathy/dendrila-privacy/actions/workflows/publish-wordpressorg.yml) sur `master` : mode lecture seule, vérification du package et du secret configuré ; aucune écriture SVN.
+4. Créer et pousser un tag GitHub numérique `vX.Y.Z` sur le commit validé de `master`, avec Git, l'interface GitHub ou l'API authentifiée (pas le GITHUB_TOKEN automatique d'un autre workflow). Ne jamais déplacer/réutiliser un tag stable.
+5. Le workflow générique vérifie que le commit appartient à `master`, que les versions sont cohérentes et que le tag SVN n'existe pas. Il appelle les contrôles de qualité (PHP, JS, Plugin Check du package exact, ZIP) et le test Chromium de consentement. Un échec bloque la publication.
+6. Après réussite, un seul commit SVN met à jour trunk et crée tags/X.Y.Z. Le script compare le contenu de trunk et du tag à la distribution locale. Il n'écrase aucun ancien tag et ne modifie pas les visuels de la fiche. Vérifier la fiche et le téléchargement WordPress.org ; respecter une éventuelle confirmation de publication demandée par WordPress.org.
 
-Ne pas envoyer tous les petits commits GitHub vers le SVN : le SVN WordPress.org est un dépôt de publication.
+Les workflows historiques de publication figés sur une version ont été retirés du dossier actif (historique Git conservé). Le workflow d'icône reste indépendant. Les commits de développement et les vérifications manuelles n'écrivent rien dans le SVN. Si une publication échoue après création du tag GitHub, ne pas déplacer le tag ; en cas de problème de code, corriger dans une nouvelle version. Un run échoué pour cause transitoire peut être relancé sur son commit exact.
 
 ## Identité visuelle sur WordPress.org
 
@@ -165,8 +165,8 @@ Ne pas envoyer tous les petits commits GitHub vers le SVN : le SVN WordPress.org
 - La même source, **strictement identique**, est conservée sous `.wordpress-org/icon.svg` pour WordPress.org.
 - `tools/build_wporg_icons.py` produit les deux PNG de repli `icon-128x128.png` et `icon-256x256.png`, fond transparent, à partir du SVG original.
 - Le workflow `.github/workflows/publish-wordpress-icon.yml` vérifie les images en PR, puis, sur `master`, ne publie **que** `icon.svg` et ces deux PNG dans le dossier **SVN /assets**. Il n'envoie ni code PHP, ni trunk, ni tag de version.
-- Il utilise le secret Actions `SVN_PASSWORD` et l'identifiant WordPress.org de publication déjà configuré dans le workflow de la version 0.0.6. En l'absence du secret, il échoue sans modifier SVN.
-- La publication d'une **nouvelle version du plugin** par `10up/action-wordpress-plugin-deploy` récupère également les sources placées dans `.wordpress-org` lorsque l'action est utilisée ; veiller à générer les deux PNG avant de lancer cette action.
+- Il utilise le secret Actions `SVN_PASSWORD` et l'identifiant WordPress.org `juliane16`. En l'absence du secret, il échoue sans modifier SVN.
+- La publication d'une **nouvelle version du plugin** ne touche pas au dossier SVN `/assets` ; l'automatisation d'icône séparée reste responsable des visuels.
 - Le dossier `.wordpress-org` et les outils de génération sont exclus du ZIP du plugin par `.distignore`.
 
 Les images WordPress.org sont mises en cache et peuvent mettre du temps à apparaître après le commit SVN.
