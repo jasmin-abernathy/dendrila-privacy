@@ -29,7 +29,7 @@ printf 'fixture changelog\n' > "$fixture/changelog.txt"
 bash "$fixture/tools/wordpressorg-release.sh" verify 0.0.2
 test "$(svn cat "$url/trunk/readme.txt")" = 'Stable tag: 0.0.1'
 tags=$(svn ls "$url/tags/")
-! grep -Fxq '0.0.2/' <<< "$tags"
+if grep -Fxq '0.0.2/' <<< "$tags"; then echo 'Dry run created a remote tag' >&2; exit 1; fi
 SVN_PASSWORD=local-fixture-not-a-real-credential bash "$fixture/tools/wordpressorg-release.sh" publish 0.0.2
 test "$(svn cat "$url/trunk/readme.txt")" = 'Stable tag: 0.0.2'
 svn export --quiet "$url/tags/0.0.1" "$tmp/old-tag-after"

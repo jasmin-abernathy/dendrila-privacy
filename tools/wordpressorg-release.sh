@@ -46,7 +46,7 @@ fi
 svn_read checkout --quiet --depth immediates "$url" "$tmp/svn"
 cd "$tmp/svn"
 svn_read update --quiet --set-depth infinity trunk
-rsync -a --delete "$pkg/" trunk/
+rsync -a --checksum --no-times --delete "$pkg/" trunk/
 python3 - <<'PY'
 import subprocess, xml.etree.ElementTree as ET
 tree = ET.fromstring(subprocess.check_output(['svn', 'status', '--xml', 'trunk']))
