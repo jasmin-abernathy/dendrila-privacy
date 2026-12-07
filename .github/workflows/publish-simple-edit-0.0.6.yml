@@ -1,0 +1,61 @@
+name: One-time Dendrila Simple Edit 0.0.6 SVN publication
+on:
+  push:
+    branches: [release/simple-edit-0.0.6-svn]
+    paths: ['.github/workflows/publish-simple-edit-0.0.6.yml']
+permissions:
+  contents: read
+concurrency:
+  group: simple-edit-0.0.6-svn
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'jasmin-abernathy/dendrila-privacy' && github.ref == 'refs/heads/release/simple-edit-0.0.6-svn'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fetch exact reviewed package and directory artwork
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://raw.githubusercontent.com/jasmin-abernathy/dendrila-simple-edit/37dd60a4e2ef7ca2a1370ee5b8b6c1921d5ce294
+          curl -fsSL "$base/downloads/dendrila-simple-edit-0.0.6.zip" -o "$RUNNER_TEMP/plugin.zip"
+          curl -fsSL "$base/wordpressorg-assets/icon-128x128.png" -o "$RUNNER_TEMP/icon.png"
+          unzip -t "$RUNNER_TEMP/plugin.zip"
+          unzip -q "$RUNNER_TEMP/plugin.zip" -d "$RUNNER_TEMP/package"
+          p="$RUNNER_TEMP/package/dendrila-simple-edit"
+          grep -Fx 'Stable tag: 0.0.6' "$p/readme.txt"
+          grep -Fx ' * Version: 0.0.6' "$p/dendrila-simple-edit.php"
+          test -d "$p/includes" && test -d "$p/assets" && test -d "$p/languages"
+          if unzip -Z1 "$RUNNER_TEMP/plugin.zip" | grep -Ei '(^|/)(tests|docs|wordpressorg-assets|\.git|\.github)/'; then exit 1; fi
+          sha256sum "$RUNNER_TEMP/plugin.zip"
+          command -v svn || { sudo apt-get update -qq && sudo apt-get install -y subversion; }
+      - name: Publish only to Simple Edit SVN
+        shell: bash
+        env:
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$SVN_PASSWORD"
+          url=https://plugins.svn.wordpress.org/dendrila-simple-edit
+          cd "$RUNNER_TEMP"
+          svn checkout --non-interactive --no-auth-cache "$url" svn-release
+          cd svn-release
+          test -z "$(svn ls "$url/trunk")"
+          test -z "$(svn ls "$url/tags")"
+          test -z "$(svn ls "$url/assets")"
+          cp -a "$RUNNER_TEMP/package/dendrila-simple-edit/." trunk/
+          cp "$RUNNER_TEMP/icon.png" assets/icon-128x128.png
+          svn add trunk/* assets/icon-128x128.png
+          svn copy trunk tags/0.0.6
+          svn status
+          printf '%s\n' "$SVN_PASSWORD" | svn commit --username juliane16 --password-from-stdin --non-interactive --no-auth-cache -m 'Initial approved release 0.0.6 of Dendrila Simple Edit'
+      - name: Verify published SVN
+        shell: bash
+        run: |
+          set -euo pipefail
+          url=https://plugins.svn.wordpress.org/dendrila-simple-edit
+          svn cat "$url/trunk/readme.txt" | grep -Fx 'Stable tag: 0.0.6'
+          svn cat "$url/tags/0.0.6/dendrila-simple-edit.php" | grep -Fx ' * Version: 0.0.6'
+          svn ls "$url/assets" | grep -Fx icon-128x128.png
+          svn info "$url/tags/0.0.6"
