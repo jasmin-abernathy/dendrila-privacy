@@ -10,12 +10,16 @@
     var domains = {
         statistics: [
             'google-analytics.com', 'googletagmanager.com/gtag/js', 'analytics.google.com',
-            'clarity.ms', 'hotjar.com', 'static.hotjar.com', 'plausible.io', 'matomo.js', 'piwik.js'
+            'clarity.ms', 'hotjar.com', 'static.hotjar.com', 'plausible.io', 'matomo.js', 'piwik.js',
+            'edge.fullstory.com/s/fs.js', 'edge.eu1.fullstory.com/s/fs.js', 'fullstory.com/s/fs.js',
+            'cdn.mouseflow.com/projects/', 'web-sdk.smartlook.com/recorder.js', 'cdn.logrocket.io', 'cdn.logr-in.com'
         ],
         marketing: [
             'googletagmanager.com/gtm.js', 'connect.facebook.net', 'facebook.com/tr',
             'analytics.tiktok.com', 'snap.licdn.com', 'linkedin.com/insight',
-            's.pinimg.com/ct', 'bat.bing.com', 'ads-twitter.com'
+            's.pinimg.com/ct', 'bat.bing.com', 'ads-twitter.com',
+            'chimpstatic.com/mcjs-connected/js/users/', 'mcjs-connected/js/users/',
+            'cdn.brevo.com/js/sdk-loader.js', 'cdn.brevo.com/js/sdk-staging-loader.js'
         ],
         external: [
             'youtube.com/embed', 'youtube-nocookie.com/embed', 'player.vimeo.com',
@@ -56,6 +60,7 @@
     }
 
     function allowed(category) {
+        if (category === 'marketing' && !testMode && window.navigator && window.navigator.globalPrivacyControl === true) { return false; }
         return !!(current && current[category] === true);
     }
 

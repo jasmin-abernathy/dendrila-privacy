@@ -9,9 +9,10 @@ const vm = require('node:vm');
 const bootstrap = fs.readFileSync(path.join(__dirname, '../assets/consent-bootstrap.js'), 'utf8');
 const consent = fs.readFileSync(path.join(__dirname, '../assets/consent.js'), 'utf8');
 
-function environment(testMode = '', wpApiInstalled = true) {
+function environment(testMode = '', wpApiInstalled = true, gpc = false, saved = null) {
     const events = {};
     const storage = new Map();
+    if (saved) { storage.set('pixel_trackers_manager_consent_v2', JSON.stringify(saved)); }
     const apiCalls = [];
     class Element {
         constructor(tag = 'div') {
@@ -81,6 +82,7 @@ function environment(testMode = '', wpApiInstalled = true) {
     };
     const window = {
         Element, HTMLScriptElement, HTMLIFrameElement, HTMLImageElement, HTMLLinkElement,
+        navigator: { globalPrivacyControl: gpc },
         DendrilaPrivacyConsentEarlyConfig: { fingerprint:'test-fingerprint', wpConsentApi:wpApiInstalled, testMode },
         DendrilaPrivacyConsent: {
             storageKey:'pixel_trackers_manager_consent_v2',fingerprint:'test-fingerprint',
@@ -177,4 +179,27 @@ test('without WP Consent API native consent runs independently and writes no API
     env.window.DendrilaPrivacyConsentAPI.saveChoice({statistics:true, external:false, marketing:false});
     assert.equal(env.window.wp_consent_type, undefined);
     assert.equal(env.apiCalls.length, 0);
+});
+
+ test('GPC overrides a stale grant in the early blocker and WP API, without granting other categories', () => {
+    const env = environment('', true, true, {statistics:true, external:false, marketing:true, savedAt:Date.now(), fingerprint:'test-fingerprint'});
+    const pixel = new env.HTMLScriptElement();
+    pixel.src = 'https://connect.facebook.net/en_US/fbevents.js';
+    assert.equal(pixel.getAttribute('src'), null);
+    vm.runInContext(consent, env.ctx, {filename:'consent.js'});
+    env.events.DOMContentLoaded();
+    assert.equal(Object.fromEntries(env.apiCalls).marketing, 'deny');
+    assert.equal(env.window.DendrilaPrivacyConsentAPI.getChoice().marketing, false);
+    env.window.DendrilaPrivacyConsentAPI.saveChoice({statistics:true, external:true, marketing:true});
+    assert.equal(env.window.DendrilaPrivacyConsentAPI.getChoice().marketing, false);
+    assert.equal(JSON.parse(env.storage.get('pixel_trackers_manager_consent_v2')).marketing, false);
+    assert.equal(Object.fromEntries(env.apiCalls).statistics, 'allow');
+});
+test('early blocker covers dynamically inserted replay and newsletter trackers', () => {
+    const env = environment();
+    for (const url of ['https://edge.fullstory.com/s/fs.js', 'https://cdn.mouseflow.com/projects/a.js', 'https://cdn.brevo.com/js/sdk-loader.js', 'https://chimpstatic.com/mcjs-connected/js/users/a.js']) {
+        const node = new env.HTMLScriptElement();
+        node.src = url;
+        assert.equal(node.getAttribute('src'), null, url);
+    }
 });

@@ -15,6 +15,6 @@ Ordinary functional bugs with no security impact can use the public Bug issue te
 
 ## Supported versions
 
-Dendrila Privacy `0.0.5` is currently published on WordPress.org. Security fixes target the active development line and are included in a stable release after validation.
+The latest stable release listed on WordPress.org is the reference for security fixes. Security fixes target the active development line and are included in a stable release after validation.
 
 Development versions and intermediate builds should not be treated as long-term supported security releases.

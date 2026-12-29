@@ -114,3 +114,7 @@ Avant de considérer ce correctif comme stabilisé :
 - vérifier le clavier, Escape et le retour du focus.
 
 La checklist détaillée se trouve dans `docs/TESTS-0.0.2-test4.md`.
+
+## Global Privacy Control (0.0.11)
+
+When native consent is active, `navigator.globalPrivacyControl === true` prevents known marketing resources from being released, including when a previously saved choice allowed marketing. New choices cannot grant marketing while the signal is present. `Sec-GPC: 1` also denies server-side WP Consent API marketing grants. The absence of the signal is not consent; the remaining categories still require explicit choice. Browser-level GPC does not itself constitute comprehensive legal compliance, and unknown integrations, non-browser tracking and unsupported cached server responses require independent review. No GPC identifier or telemetry is transmitted by Dendrila. Reference: https://w3c.github.io/gpc/explainer.html.

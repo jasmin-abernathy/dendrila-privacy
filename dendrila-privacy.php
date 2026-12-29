@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Dendrila Privacy
  * Description: Local-first privacy audits, legal documentation assistance, tracker detection, and optional consent management.
- * Version: 0.0.10
+ * Version: 0.0.11
  * Requires at least: 6.5
  * Requires PHP: 7.4
  * Author: Le Potager du Web
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/includes/class-dendrila-privacy-age-assurance.php';
 
 final class Pixel_Trackers_Manager_Plugin {
-    const VERSION = '0.0.10';
+    const VERSION = '0.0.11';
     const OPTION_SETTINGS = 'pixel_trackers_manager_settings';
     const OPTION_SCAN = 'pixel_trackers_manager_scan_current';
     const OPTION_PREVIOUS_SCAN = 'pixel_trackers_manager_scan_previous';
@@ -6372,6 +6372,9 @@ final class Pixel_Trackers_Manager_Plugin {
         $this->kpi( 'Actions à exécuter', count( $actions ), count( $actions ) ? 'à examiner' : 'aucun manque détecté', 'clipboard', count( $actions ) ? 'warn' : 'good', admin_url( 'admin.php?page=pixel-trackers-manager-privacy#ptm-coverage-list' ) );
         $this->kpi( 'Dernière analyse', $last_scan, ! empty( $coverage['processed'] ) ? (int) $coverage['processed'] . ' page(s) traitée(s)' : ( ! empty( $coverage['scanned'] ) ? (int) $coverage['scanned'] . ' page(s) analysée(s)' : 'aucune analyse enregistrée' ), 'calendar-alt', 'good', admin_url( 'admin.php?page=pixel-trackers-manager#ptm-scan-card' ) );
         echo '</div>';
+
+        require_once __DIR__ . '/includes/class-dendrila-privacy-readiness.php';
+        Dendrila_Privacy_Readiness::render( $scan );
 
         echo '<div class="ptm-dashboard-main">';
         echo '<section class="ptm-card ptm-scan-card" id="ptm-scan-card"><div class="ptm-card-head"><div><h2><span class="dashicons dashicons-update"></span> Analyse du site</h2><p>Analyse progressive des contenus publics, extensions actives et réglages de suivi connus.</p></div><div class="ptm-scan-actions"><button type="button" id="ptm-scan-start" class="button button-primary">Relancer l’analyse standard</button><button type="button" id="ptm-scan-full" class="button button-secondary">Analyse complète</button><button type="button" id="ptm-scan-cancel" class="button" hidden>Annuler</button><noscript>';

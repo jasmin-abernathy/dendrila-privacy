@@ -52,6 +52,13 @@ $_COOKIE['dendrila_privacy_consent_v1'] = '1.' . $now . '.111.' . str_repeat( '0
 check( ! wp_has_consent( 'statistics' ), 'fingerprint mismatch' );
 $_COOKIE['dendrila_privacy_consent_v1'] = '1.' . ( $now - 181 * 86400000 ) . '.111.' . $fp;
 check( ! wp_has_consent( 'statistics' ), 'expired marker' );
+$_COOKIE['dendrila_privacy_consent_v1'] = '1.' . $now . '.111.' . $fp;
+check( wp_has_consent( 'marketing' ), 'valid marketing grant without GPC' );
+$_SERVER['HTTP_SEC_GPC'] = '1';
+check( ! wp_has_consent( 'marketing' ), 'GPC overrides existing marketing grant' );
+check( ! $cmp->filter_wp_has_service_consent( true, 'facebook-pixel' ), 'GPC blocks service grant' );
+check( wp_has_consent( 'statistics' ) && wp_has_consent( 'functional' ), 'GPC does not alter other categories' );
+unset( $_SERVER['HTTP_SEC_GPC'] );
 $plugin->settings['consent_enabled'] = false;
 check( 'optout' === $cmp->filter_wp_consent_type( 'optout' ), 'other manager untouched' );
 check( ! $cmp->register_wp_consent_manager( false ), 'disabled not registered' );
