@@ -128,6 +128,56 @@ const server = http.createServer((req, res) => {
         }));
         assert.equal(await page.evaluate(() => window.wp_has_service_consent('facebook-pixel')),
             false,'old explicit service grant must not survive category revocation');
+        // Real browser GPC with an old stored marketing grant. Inject the standard
+        // Navigator signal (Chromium may not expose it natively in the runner).
+        const gpcPage = await browser.newPage();
+        const gpcRequests = [];
+        gpcPage.on('request', req => {
+            if (capture.test(new URL(req.url()).hostname)) { gpcRequests.push(req.url()); }
+        });
+        gpcPage.on('pageerror', e => jsErrors.push(e.message));
+        await gpcPage.route('**/*', route => {
+            if (new URL(route.request().url()).hostname === '127.0.0.1') { return route.continue(); }
+            return route.fulfill({status:200,contentType:'text/plain',body:''});
+        });
+        await gpcPage.addInitScript(fp => {
+            Object.defineProperty(navigator, 'globalPrivacyControl', {configurable:true,value:true});
+            try {
+                localStorage.setItem('pixel_trackers_manager_consent_v2', JSON.stringify({
+                    marketing:true, statistics:true, external:false, savedAt:Date.now(), fingerprint:fp
+                }));
+            } catch (_) {}
+        }, fingerprint);
+        await gpcPage.goto(base, {waitUntil:'load'});
+        await gpcPage.evaluate(() => {
+            const marketing = document.createElement('script');
+            marketing.src = 'https://connect.facebook.net/en_US/fbevents.js';
+            document.body.appendChild(marketing);
+            window.DendrilaPrivacyConsentAPI.saveChoice({statistics:true,external:false,marketing:true});
+        });
+        await gpcPage.waitForTimeout(350);
+        assert.equal(gpcRequests.some(url=>url.includes('connect.facebook.net')),false,'GPC prevents real marketing request');
+        assert.equal(await gpcPage.evaluate(() => window.wp_has_service_consent('facebook-pixel')),false,'GPC denies explicit service grant');
+        assert.equal(await gpcPage.evaluate(() => JSON.parse(localStorage.getItem('pixel_trackers_manager_consent_v2')).marketing),false,'GPC persists refusal');
+        await gpcPage.close();
+        // Render the actual PHP readiness fragment, with the plugin's real CSS.
+        const rendered = require('node:child_process').execFileSync('php', [path.join(root, 'tests/privacy-readiness-render.php')], {encoding:'utf8'});
+        const adminPage = await browser.newPage();
+        for (const width of [320,375,430,768,1280]) {
+            await adminPage.setViewportSize({width,height:900});
+            await adminPage.setContent('<!doctype html><meta charset="utf-8"><style>' +
+                fs.readFileSync(path.join(root,'assets/admin.css'),'utf8') +
+                '</style><div class="wrap ptm-wrap"><div class="ptm-dashboard">' + rendered + '</div></div>');
+            await adminPage.locator('.ptm-readiness-card summary').click();
+            const geometry = await adminPage.evaluate(() => {
+                const card = document.querySelector('.ptm-readiness-card');
+                return {width:card.clientWidth,scroll:card.scrollWidth, viewport:document.documentElement.clientWidth,document:document.documentElement.scrollWidth};
+            });
+            assert.ok(geometry.scroll <= geometry.width + 1, 'readiness card overflow at '+width);
+            assert.ok(geometry.document <= geometry.viewport + 1, 'page overflow at '+width);
+            assert.equal(await adminPage.locator('.ptm-readiness-card details').getAttribute('open'), '', 'sources expand');
+        }
+        await adminPage.close();
         assert.deepEqual(jsErrors, [], 'no JavaScript runtime errors');
         console.log('PASS: WP Consent API 2.1.0 + Chromium network, service overrides, marker, and revocation');
     } finally {

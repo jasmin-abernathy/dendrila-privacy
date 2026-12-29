@@ -20,4 +20,15 @@ $items = $class::audit_context( array( 'findings' => array( array( 'id' => 'hotj
 expect( isset( $items['replay'], $items['analytics'], $items['mail'] ), 'contextual findings' );
 expect( ! isset( $class::audit_context( array( 'findings' => array( array( 'id' => 'hotjar', 'tracking_state' => 'disabled' ) ) ) )['replay'] ), 'disabled replay' );
 expect( false !== strpos( $class::rules()[4][1], 'Projet' ), 'draft not applied' );
+$a = array( 'generated_at' => '2026-12-29', 'coverage' => array( 'urls' => array( 'https://example.test/a', 'https://example.test/b' ) ), 'analysis_model_version' => 2, 'diff' => array() );
+$b = array( 'generated_at' => '2026-12-28', 'coverage' => array( 'urls' => array( 'https://example.test/b', 'https://example.test/a' ) ), 'analysis_model_version' => 2 );
+expect( 'no_baseline' === $class::scan_comparison( $a, array() )['state'], 'no comparison without baseline' );
+expect( 'unchanged' === $class::scan_comparison( $a, $b )['state'], 'same scope despite order' );
+$a['diff'] = array( 'new' => array( 'Hotjar' ), 'resolved' => array( 'Matomo' ) );
+expect( 'changed' === $class::scan_comparison( $a, $b )['state'], 'comparable change' );
+$b['coverage']['errors'] = array( array( 'error' => 'timeout' ) );
+expect( 'different_coverage' === $class::scan_comparison( $a, $b )['state'], 'partial baseline never confirms resolution' );
+unset( $b['coverage']['errors'] );
+$b['analysis_model_version'] = 1;
+expect( 'different_coverage' === $class::scan_comparison( $a, $b )['state'], 'different analysis models do not compare' );
 echo "Privacy readiness tests: PASS\n";

@@ -1508,3 +1508,9 @@ a.ptm-coverage-row.ptm-coverage-link .ptm-doc-status{white-space:nowrap}
         grid-template-columns: 1fr;
     }
 }
+
+/* Local readiness card follows the primary scan/actions. */
+.ptm-readiness-card {margin-bottom:14px;min-width:0;overflow-wrap:anywhere;}
+.ptm-readiness-card h3 {margin-top:16px;}
+.ptm-readiness-card summary {cursor:pointer;padding:12px 0;min-height:44px;box-sizing:border-box;}
+.ptm-readiness-card summary:focus-visible {outline:2px solid currentColor;outline-offset:2px;}

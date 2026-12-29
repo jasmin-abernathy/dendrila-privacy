@@ -73,14 +73,57 @@ final class Dendrila_Privacy_Readiness {
         );
     }
 
-    public static function render( $scan ) {
+    // Compare only like-for-like coverage. Missing pages or a different
+    // analysis model cannot be used as evidence that a tracker disappeared.
+    public static function scan_comparison( $scan, $previous ) {
+        if ( empty( $scan['generated_at'] ) || empty( $previous['generated_at'] ) ) {
+            return array( 'state' => 'no_baseline', 'changes' => array() );
+        }
+        $a = $scan['coverage'] ?? array();
+        $b = $previous['coverage'] ?? array();
+        $a_urls = array_values( array_unique( (array) ( $a['urls'] ?? array() ) ) );
+        $b_urls = array_values( array_unique( (array) ( $b['urls'] ?? array() ) ) );
+        sort( $a_urls );
+        sort( $b_urls );
+        if ( ! $a_urls || $a_urls !== $b_urls || ! isset( $scan['diff'] ) || ! is_array( $scan['diff'] ) || ! empty( $a['errors'] ) || ! empty( $b['errors'] ) ||
+            ! empty( $a['page_issues'] ) || ! empty( $b['page_issues'] ) ||
+            ( $a['mode'] ?? 'standard' ) !== ( $b['mode'] ?? 'standard' ) ||
+            (int) ( $scan['analysis_model_version'] ?? 0 ) !== (int) ( $previous['analysis_model_version'] ?? 0 ) ) {
+            return array( 'state' => 'different_coverage', 'changes' => array() );
+        }
+        $changes = array();
+        foreach ( array( 'new', 'resolved', 'changed', 'started', 'stopped' ) as $key ) {
+            $entries = array_filter( (array) ( $scan['diff'][$key] ?? array() ), 'is_string' );
+            if ( $entries ) { $changes[$key] = array_values( array_unique( $entries ) ); }
+        }
+        return array( 'state' => $changes ? 'changed' : 'unchanged', 'changes' => $changes );
+    }
+
+    public static function render( $scan, $previous = array() ) {
         $rows = self::environment( PHP_VERSION, gmdate( 'Y-m-d' ), is_ssl() && 'https' === wp_parse_url( home_url( '/' ), PHP_URL_SCHEME ), ini_get( 'display_errors' ), defined( 'WP_DEBUG' ) && WP_DEBUG && defined( 'WP_DEBUG_DISPLAY' ) && WP_DEBUG_DISPLAY );
-        echo '<section class="ptm-card"><h2>Protection des données : environnement et points de vigilance</h2><p>Contrôles locaux, sans connexion externe ni modification de vos réglages. Ils ne constituent pas une certification.</p>';
+        echo '<section class="ptm-card ptm-readiness-card"><h2>Protection des données : environnement et points de vigilance</h2><p>Contrôles locaux, sans connexion externe ni modification de vos réglages. Ils ne constituent pas une certification.</p>';
         foreach ( $rows as $row ) {
             $labels = array( 'bad' => 'À corriger', 'warn' => 'À vérifier', 'good' => 'Contrôle favorable', 'neutral' => 'Non déterminé' );
             echo '<p><span class="ptm-badge ' . esc_attr( $row[0] ) . '">' . esc_html( $labels[ $row[0] ] ) . '</span> <strong>' . esc_html( $row[1] ) . '</strong> — ' . esc_html( $row[2] ) . '</p>';
         }
         echo '<p><a href="https://www.php.net/supported-versions.php">Calendrier officiel de maintenance PHP</a></p>';
+        $comparison = self::scan_comparison( $scan, $previous );
+        echo '<h3>Évolution depuis l’analyse précédente</h3>';
+        if ( 'no_baseline' === $comparison['state'] ) {
+            echo '<p>Deux analyses sont nécessaires pour comparer les résultats.</p>';
+        } elseif ( 'different_coverage' === $comparison['state'] ) {
+            echo '<p>Les analyses ne couvrent pas exactement les mêmes pages ou présentent des erreurs. Relancez une analyse comparable avant de conclure à un changement.</p>';
+        } elseif ( 'unchanged' === $comparison['state'] ) {
+            echo '<p>Aucun changement détecté dans les résultats comparables. Cela ne garantit pas l’absence de nouveaux traceurs non reconnus.</p>';
+        } else {
+            $change_labels = array( 'new' => 'Nouvelles références détectées', 'resolved' => 'Références non retrouvées', 'changed' => 'État ou preuve modifié', 'started' => 'Suivi actif nouvellement confirmé', 'stopped' => 'Suivi actif non confirmé au dernier scan' );
+            echo '<ul>';
+            foreach ( $comparison['changes'] as $key => $entries ) {
+                echo '<li><strong>' . esc_html( $change_labels[$key] ) . ' (' . esc_html( count( $entries ) ) . ') :</strong> ' . esc_html( implode( ', ', array_slice( $entries, 0, 10 ) ) ) . ( count( $entries ) > 10 ? '…' : '' ) . '</li>';
+            }
+            echo '</ul><p>Une référence non retrouvée ne prouve pas une désactivation effective.</p>';
+        }
+        echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=pixel-trackers-manager-settings' ) ) . '">Configurer les analyses planifiées</a> · <a href="' . esc_url( admin_url( 'admin.php?page=pixel-trackers-manager-journal' ) ) . '">Consulter le journal</a></p>';
         $context = self::audit_context( $scan );
         if ( $context ) {
             echo '<h3>À vérifier selon votre dernière analyse</h3><ul>';

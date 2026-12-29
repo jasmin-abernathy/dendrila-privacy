@@ -190,6 +190,7 @@ test('without WP Consent API native consent runs independently and writes no API
     env.events.DOMContentLoaded();
     assert.equal(Object.fromEntries(env.apiCalls).marketing, 'deny');
     assert.equal(env.window.DendrilaPrivacyConsentAPI.getChoice().marketing, false);
+    assert.equal(JSON.parse(env.storage.get('pixel_trackers_manager_consent_v2')).marketing, false, 'old grant is removed on GPC even before a new choice');
     env.window.DendrilaPrivacyConsentAPI.saveChoice({statistics:true, external:true, marketing:true});
     assert.equal(env.window.DendrilaPrivacyConsentAPI.getChoice().marketing, false);
     assert.equal(JSON.parse(env.storage.get('pixel_trackers_manager_consent_v2')).marketing, false);

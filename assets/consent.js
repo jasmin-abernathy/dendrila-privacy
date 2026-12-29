@@ -20,6 +20,12 @@
             if (age > Number(cfg.retentionDays || 180) * 86400000) {
                 return null;
             }
+            // A GPC opt-out must not silently restore an older marketing grant
+            // when the signal is no longer sent. Keep the original age/fingerprint.
+            if (gpcActive() && saved.marketing === true) {
+                saved.marketing = false;
+                try { localStorage.setItem(storageKey, JSON.stringify(saved)); } catch (e) {}
+            }
             return saved;
         } catch (e) {
             return null;

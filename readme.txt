@@ -20,7 +20,7 @@ Main features:
 
 * standard and full site scans;
 * detection of known trackers, third-party services, external content, and consent tools;
-* local PHP support, HTTPS and error-display diagnostics, with contextual privacy checks and regulatory sources;
+* local PHP and privacy diagnostics, regulatory sources and comparison of successive scans;
 * distinction between observed technical evidence, an available integration, and something that still needs human verification;
 * distinguishes theme references and HTML/CSS declarations from confirmed tracking;
 * progressive scans resilient to page errors;

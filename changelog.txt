@@ -1,6 +1,8 @@
 = 0.0.11 =
 * Add read-only PHP, HTTPS and error-display observations, contextual privacy review and regulatory source links.
 * Respect browser GPC for recognised marketing services, including WP Consent API checks; align early blocker vendor signatures with PHP.
+* Compare successive scans only when coverage and evidence model match; link to existing scheduled analyses and local journal.
+* Preserve GPC refusal instead of reviving an old grant when the signal disappears.
 * Expand validation matrix to PHP 8.5 and 8.6 without raising the minimum version.
 
 = 0.0.10 =
