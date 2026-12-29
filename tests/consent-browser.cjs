@@ -30,9 +30,19 @@ const html = [
     '<script src="/assets/consent.js"></script></head><body><main id="host"></main></body></html>'
 ].join('\n');
 
+const fixtureBanners = Object.fromEntries(['bar','card'].map(layout => [layout,
+    require('node:child_process').execFileSync('php', [path.join(root,'tests/consent-banner-render.php'),layout], {encoding:'utf8'})]));
 const server = http.createServer((req, res) => {
     let data, mime;
     if (req.url === '/') { data = html; mime = 'text/html'; }
+    else if (/^\/banner\/(bar|card)$/.test(req.url)) {
+        const layout = req.url.split('/')[2];
+        data = html.replace('</head>', '<link rel="stylesheet" href="/assets/consent.css"></head>')
+            .replace('</body>', fixtureBanners[layout] + '</body>');
+        mime = 'text/html';
+    } else if (req.url === '/assets/consent.css') {
+        data = fs.readFileSync(path.join(root,'assets/consent.css')); mime = 'text/css';
+    }
     else if (req.url === '/assets/wp-consent-api.js') {
         data = fs.readFileSync(apiSource); mime = 'application/javascript';
     } else if (req.url === '/assets/consent-bootstrap.js' || req.url === '/assets/consent.js') {
@@ -178,6 +188,42 @@ const server = http.createServer((req, res) => {
             assert.equal(await adminPage.locator('.ptm-readiness-card details').getAttribute('open'), '', 'sources expand');
         }
         await adminPage.close();
+        // Actual PHP banner markup and CSS, both layout settings, with and without GPC.
+        for (const layout of ['bar','card']) {
+            for (const gpc of [false,true]) {
+                const bannerPage = await browser.newPage({reducedMotion:'reduce'});
+                bannerPage.on('pageerror', e => jsErrors.push(e.message));
+                await bannerPage.addInitScript(flag => Object.defineProperty(navigator,'globalPrivacyControl',{configurable:true,value:flag}),gpc);
+                for (const width of [320,375,430,768,1280]) {
+                    await bannerPage.setViewportSize({width,height:800});
+                    await bannerPage.goto(base + '/banner/' + layout);
+                    const rootBanner = bannerPage.locator('#pixel-trackers-manager-consent');
+                    await rootBanner.waitFor({state:'visible'});
+                    assert.equal(await rootBanner.locator('[data-ptm-gpc-note]').isVisible(),gpc,'GPC note only when active');
+                    const reject = rootBanner.locator('[data-ptm-action="reject"]');
+                    const accept = rootBanner.locator('[data-ptm-action="accept"]');
+                    assert.equal(await accept.textContent(),gpc?'Accepter hors marketing':'Tout accepter');
+                    await rootBanner.locator('[data-ptm-action="customize"]').click();
+                    assert.equal(await rootBanner.locator('[data-ptm-category-toggle="marketing"]').isDisabled(),gpc);
+                    const geo = await rootBanner.evaluate(el => {
+                        const dialog=el.querySelector('.ptm-consent-dialog');
+                        const a=el.querySelector('[data-ptm-action="accept"]');
+                        const r=el.querySelector('[data-ptm-action="reject"]');
+                        const sa=getComputedStyle(a),sr=getComputedStyle(r);
+                        return {scroll:dialog.scrollWidth,width:dialog.clientWidth,left:dialog.getBoundingClientRect().left,
+                            right:dialog.getBoundingClientRect().right,viewport:innerWidth,colors:sa.backgroundColor===sr.backgroundColor&&sa.color===sr.color,
+                            targets:a.getBoundingClientRect().height>=44&&r.getBoundingClientRect().height>=44};
+                    });
+                    assert.ok(geo.scroll<=geo.width+1&&geo.left>=0&&geo.right<=geo.viewport+1,layout+' banner overflow at '+width);
+                    assert.ok(geo.colors&&geo.targets,'equivalent consent controls and touch targets');
+                    await accept.click();
+                    assert.equal(await rootBanner.isVisible(),false,'accept closes banner');
+                    assert.equal(await bannerPage.evaluate(()=>window.DendrilaPrivacyConsentAPI.getChoice().marketing),!gpc);
+                    await bannerPage.evaluate(()=>{localStorage.clear();sessionStorage.clear();});
+                }
+                await bannerPage.close();
+            }
+        }
         assert.deepEqual(jsErrors, [], 'no JavaScript runtime errors');
         console.log('PASS: WP Consent API 2.1.0 + Chromium network, service overrides, marker, and revocation');
     } finally {
