@@ -6,6 +6,8 @@ function add_filter() {}
 function current_user_can() { return false; }
 function is_admin() { return false; }
 function wp_doing_ajax() { return false; }
+function sanitize_text_field( $value ) { return trim( strip_tags( $value ) ); }
+function wp_unslash( $value ) { return stripslashes( $value ); }
 function sanitize_key( $value ) { return strtolower( preg_replace( '/[^a-z0-9_-]/i', '', $value ) ); }
 function esc_attr( $value ) { return htmlspecialchars( $value, ENT_QUOTES, 'UTF-8' ); }
 class BannerFixture {
