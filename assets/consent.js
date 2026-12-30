@@ -20,14 +20,24 @@
             if (age > Number(cfg.retentionDays || 180) * 86400000) {
                 return null;
             }
+            // A GPC opt-out must not silently restore an older marketing grant
+            // when the signal is no longer sent. Keep the original age/fingerprint.
+            if (gpcActive() && saved.marketing === true) {
+                saved.marketing = false;
+                try { localStorage.setItem(storageKey, JSON.stringify(saved)); } catch (e) {}
+            }
             return saved;
         } catch (e) {
             return null;
         }
     }
 
+    function gpcActive() {
+        return !cfg.preview && !cfg.testMode && !!(window.navigator && window.navigator.globalPrivacyControl === true);
+    }
+
     function allowed(category) {
-        return !!(current && current[category] === true);
+        return !(category === 'marketing' && gpcActive()) && !!(current && current[category] === true);
     }
 
     function classify(url) {
@@ -298,7 +308,7 @@
         return {
             statistics: choice.statistics === true,
             external: choice.external === true,
-            marketing: choice.marketing === true
+            marketing: !gpcActive() && choice.marketing === true
         };
     }
 
@@ -441,7 +451,8 @@
         }
         root.querySelectorAll('[data-ptm-category-toggle]').forEach(function (toggle) {
             var category = toggle.getAttribute('data-ptm-category-toggle');
-            toggle.checked = !!(current && current[category] === true);
+            toggle.checked = allowed(category);
+            if (category === 'marketing' && gpcActive()) { toggle.disabled = true; }
         });
     }
 
@@ -488,6 +499,12 @@
             root.hidden = true;
             root.setAttribute('aria-hidden', 'true');
             return;
+        }
+        if (gpcActive()) {
+            var gpcNote = root.querySelector('[data-ptm-gpc-note]');
+            if (gpcNote) { gpcNote.hidden = false; }
+            var accept = root.querySelector('[data-ptm-action="accept"]');
+            if (accept) { accept.textContent = 'Accepter hors marketing'; }
         }
         lastFocusedElement = document.activeElement;
         setPreferencesVisible(root, !!openPreferences);
@@ -639,7 +656,7 @@
                 return {
                     statistics: current.statistics === true,
                     external: current.external === true,
-                    marketing: current.marketing === true,
+                    marketing: allowed('marketing'),
                     savedAt: current.savedAt || null,
                     fingerprint: current.fingerprint || ''
                 };

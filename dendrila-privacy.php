@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Dendrila Privacy
  * Description: Local-first privacy audits, legal documentation assistance, tracker detection, and optional consent management.
- * Version: 0.0.10
+ * Version: 0.0.11
  * Requires at least: 6.5
  * Requires PHP: 7.4
  * Author: Le Potager du Web
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/includes/class-dendrila-privacy-age-assurance.php';
 
 final class Pixel_Trackers_Manager_Plugin {
-    const VERSION = '0.0.10';
+    const VERSION = '0.0.11';
     const OPTION_SETTINGS = 'pixel_trackers_manager_settings';
     const OPTION_SCAN = 'pixel_trackers_manager_scan_current';
     const OPTION_PREVIOUS_SCAN = 'pixel_trackers_manager_scan_previous';
@@ -6450,6 +6450,9 @@ final class Pixel_Trackers_Manager_Plugin {
             echo '</div><p><a class="button button-secondary" href="' . esc_url( admin_url( 'admin.php?page=pixel-trackers-manager-privacy' ) ) . '">Voir le contrôle détaillé</a></p>';
         }
         echo '</section></div>';
+
+        require_once __DIR__ . '/includes/class-dendrila-privacy-readiness.php';
+        Dendrila_Privacy_Readiness::render( $scan, get_option( self::OPTION_PREVIOUS_SCAN, array() ) );
 
         do_action( 'dendrila_privacy_overview_age_assurance' );
 

@@ -15,6 +15,6 @@ Les bugs fonctionnels sans impact de sécurité peuvent utiliser le modèle publ
 
 ## Versions prises en charge
 
-Dendrila Privacy `0.0.5` est actuellement publiée sur WordPress.org. Les correctifs de sécurité ciblent la ligne de développement active puis sont intégrés à une version stable après validation.
+La dernière version stable publiée sur WordPress.org est la référence pour les correctifs (voir le répertoire officiel). Les correctifs de sécurité ciblent la ligne de développement active puis sont intégrés à une version stable après validation.
 
 Les versions de développement et builds intermédiaires ne doivent pas être considérées comme des versions de sécurité maintenues à long terme.

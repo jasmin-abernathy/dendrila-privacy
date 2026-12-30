@@ -89,6 +89,10 @@ final class Pixel_Trackers_Manager_Consent {
         if ( ! $this->manages_wp_consent() ) { return $has_consent; }
         if ( 'functional' === $category ) { return true; }
         if ( 'preferences' === $category ) { return false; }
+        // Sec-GPC is an opt-out signal, never evidence of consent. Only read an exact value.
+        if ( 'marketing' === $category && isset( $_SERVER['HTTP_SEC_GPC'] ) && '1' === $_SERVER['HTTP_SEC_GPC'] ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- exact literal comparison, not stored or output.
+            return false;
+        }
         $bits = $this->choice_cookie_bits();
         if ( null === $bits ) { return false; }
         if ( 'statistics' === $category || 'statistics-anonymous' === $category ) {
@@ -349,7 +353,7 @@ final class Pixel_Trackers_Manager_Consent {
                 <button type="button" class="ptm-consent-close" data-ptm-action="close" aria-label="Fermer sans accepter">×</button>
                 <div class="ptm-consent-main">
                     <h2 id="ptm-consent-title">Votre choix compte</h2>
-                    <p id="ptm-consent-copy">Ce site utilise ce qui est nécessaire à son fonctionnement. Les services facultatifs restent bloqués tant que vous ne les avez pas acceptés.<?php if ( $this->session_replay_detected() ) : ?> Des outils présents sur ce site peuvent reconstituer vos interactions (clics, défilements et éventuellement saisies) sous forme de rejeu de session, selon leur configuration. Cette fonctionnalité, lorsqu’elle est activée, nécessite votre accord préalable.<?php endif; ?></p>
+                    <p id="ptm-consent-copy">Ce site utilise ce qui est nécessaire à son fonctionnement. Les services facultatifs restent bloqués tant que vous ne les avez pas acceptés.<?php if ( $this->session_replay_detected() ) : ?> Des outils présents sur ce site peuvent reconstituer vos interactions (clics, défilements et éventuellement saisies) sous forme de rejeu de session, selon leur configuration. Cette fonctionnalité, lorsqu’elle est activée, nécessite votre accord préalable.<?php endif; ?><span data-ptm-gpc-note hidden>Votre navigateur a activé Global Privacy Control (GPC) : Dendrila maintient le blocage des services marketing reconnus.</span></p>
                     <div class="ptm-consent-actions" role="group" aria-label="Choix de consentement">
                         <button type="button" class="ptm-consent-choice" data-ptm-action="reject">Tout refuser</button>
                         <button type="button" class="ptm-consent-choice" data-ptm-action="accept">Tout accepter</button>

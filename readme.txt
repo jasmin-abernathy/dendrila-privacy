@@ -2,9 +2,9 @@
 Contributors: juliane16
 Tags: privacy, gdpr, cookies, consent, trackers
 Requires at least: 6.5
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.0.10
+Stable tag: 0.0.11
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,19 +18,19 @@ Audit results, settings, and assistant answers stay in WordPress. The plugin doe
 
 Main features:
 
-* standard or full analysis of public site content;
+* standard and full site scans;
 * detection of known trackers, third-party services, external content, and consent tools;
-* audit guidance on session replay, email tracking pixels, and consent across devices;
+* local PHP/privacy checks, scan comparison, guidance on session replay, email pixels and multi-device consent;
 * distinction between observed technical evidence, an available integration, and something that still needs human verification;
-* distinguishes parent/child theme code references and inline or HTML/CSS resource declarations from confirmed tracking, with theme file and line details;
-* progressive scans where one failing page does not stop the remaining analysis;
-* a guided privacy assistant that reuses information WordPress can already provide before asking questions;
+* distinguishes theme references and HTML/CSS declarations from confirmed tracking;
+* progressive scans resilient to page errors;
+* guided privacy assistant with WordPress prefill;
 * documentation coverage based only on requirements that actually apply;
 * management of Legal Notice, Privacy Policy, and Cookies / Consent reference pages;
 * explicit draft creation and updates, without silently publishing legal content;
 * conservative compatibility with Gutenberg, Elementor, Divi, and several other page builders;
 * an optional native consent interface that is disabled after installation;
-* blocking of recognised optional services before the visitor's choice, including supported resources inserted dynamically;
+* blocking recognised optional services, including dynamic resources;
 * Accept all and Reject all actions with equal visual weight;
 * a persistent Manage my choices control, Elementor widget, and universal shortcode;
 * optional WP Consent API 2.1+ compatibility, with category and service consent safeguards;
@@ -46,6 +46,7 @@ The Dendrila Privacy consent interface is independent from the page builder. It 
 When Dendrila Privacy manages consent:
 
 * no optional category is preselected;
+* Global Privacy Control keeps recognised marketing services blocked when the browser signals it;
 * closing the interface is not treated as consent;
 * visitors can change their choice through Manage my choices;
 * recognised optional services stay blocked before a choice;
@@ -135,6 +136,9 @@ No. It is disabled by default. If you enable it, recognised optional services ar
 No. Dendrila Privacy focuses on privacy-related technical checks and documentation. It does not replace a firewall, malware scanner, vulnerability scanner, or general WordPress hardening tool.
 
 == Changelog ==
+
+= 0.0.11 =
+* Local environment checks and GPC marketing opt-out.
 
 = 0.0.10 =
 * Prevent false active tracker findings from theme code mentions, inline configuration strings, and inert script content across themes.

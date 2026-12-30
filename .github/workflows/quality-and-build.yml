@@ -130,6 +130,8 @@ jobs:
           - '7.4'
           - '8.3'
           - '8.4'
+          - '8.5'
+          - '8.6'
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -143,6 +145,8 @@ jobs:
         run: find . -type f -name '*.php' -not -path './build/*' -print0 | xargs -0 -n1 php -l
       - name: Admin assets regression
         run: php tests/admin-assets.php
+      - name: Privacy readiness diagnostics
+        run: php -d error_reporting=E_ALL tests/privacy-readiness.php
       - name: Age assurance companion tests
         run: php tests/age-assurance-companion.php
       - name: WP Consent API 2.1 PHP regression

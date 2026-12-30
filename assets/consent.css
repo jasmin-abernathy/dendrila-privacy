@@ -14,3 +14,6 @@ body>#pixel-trackers-manager-consent.ptm-consent[hidden],.ptm-consent[hidden],.p
 .ptm-consent[data-ptm-layout="card"]{align-items:center;background:rgba(0,0,0,.22)}
 .ptm-consent[data-ptm-layout="card"] .ptm-consent-dialog{width:min(680px,100%)}
 @media(max-width:760px){.ptm-consent[data-ptm-layout="bar"] .ptm-consent-main{grid-template-columns:1fr}.ptm-consent[data-ptm-layout="bar"] .ptm-consent-main>h2,.ptm-consent[data-ptm-layout="bar"] .ptm-consent-main>p,.ptm-consent[data-ptm-layout="bar"] .ptm-consent-actions,.ptm-consent[data-ptm-layout="bar"] .ptm-consent-preferences{grid-column:1;grid-row:auto}}
+
+/* Keep the optional GPC message within the existing banner text grid cell. */
+.ptm-consent [data-ptm-gpc-note]:not([hidden]){display:block;margin-top:8px}
